@@ -167,8 +167,13 @@ p{font-size:14px}.description h2{margin:20px 0 8px}dialog:not(.lightbox){margin:
 @media(hover:hover){.country:hover img{transform:scale(1.05)}.expandCountries:hover{background:#e8edef}}
 @media(max-width:780px){.countries{grid-template-columns:repeat(2,minmax(0,1fr))}.country{aspect-ratio:1.55}.country span{bottom:11px;left:11px;font-size:15px}.expandCountries{margin-top:11px}}
 @media(max-width:375px){.country span{font-size:14px}}
+html.starting{overflow:hidden}
+#intro{position:fixed;inset:0;display:block;z-index:1000;width:100%;height:100%;background:#fff;cursor:pointer;transition:opacity .21s ease;transform:none;overflow:hidden}
+#intro canvas{display:block;width:100%;height:100%}
+#intro.leaving{opacity:0}
+@media(prefers-reduced-motion:reduce){#intro{display:none}}
 </style></head>
-<body><div id="app"></div><dialog id="modal"></dialog><div role="status" id="toast"></div><script>
+<body><button id="intro" type="button" aria-label="Görbe Travel – bevezető átugrása"><canvas aria-hidden="true"></canvas></button><div id="app"></div><dialog id="modal"></dialog><div role="status" id="toast"></div><script>
 const pics={"bled":"assets/bled.webp","t29_0":"assets/t29_0.webp","t29_3":"assets/t29_3.webp","t29_4":"assets/t29_4.webp","t29_2":"assets/t29_2.webp","t29_5":"assets/t29_5.webp","t16_0":"assets/t16_0.webp","t16_1":"assets/t16_1.webp","t16_2":"assets/t16_2.webp","t12_0":"assets/t12_0.webp","t12_2":"assets/t12_2.webp","t12_1":"assets/t12_1.webp","t33_0":"assets/t33_0.webp","t33_1":"assets/t33_1.webp","t33_2":"assets/t33_2.webp","t8_1":"assets/t8_1.webp","t8_2":"assets/t8_2.webp","t8_0":"assets/t8_0.webp","t3_1":"assets/t3_1.webp","t3_2":"assets/t3_2.webp","t3_0":"assets/t3_0.webp","t5_1":"assets/t5_1.webp","t5_2":"assets/t5_2.webp","t5_3":"assets/t5_3.webp","t11_0":"assets/t11_0.webp","t11_1":"assets/t11_1.webp","t11_2":"assets/t11_2.webp","t22_2":"assets/t22_2.webp","t22_0":"assets/t22_0.webp","t22_1":"assets/t22_1.webp","t14_0":"assets/t14_0.webp","site_3":"assets/site_3.webp","t14_1":"assets/t14_1.webp","t9_0":"assets/t9_0.webp","t9_2":"assets/t9_2.webp","t9_1":"assets/t9_1.webp","t1_0":"assets/t1_0.webp","t1_2":"assets/t1_2.webp","t1_1":"assets/t1_1.webp","site_7":"assets/site_7.webp","site_10":"assets/site_10.webp","site_13":"assets/site_13.webp","site_14":"assets/site_14.webp","site_15":"assets/site_15.webp","site_16":"assets/site_16.webp","site_17":"assets/site_17.webp","logo":"assets/logo.png","szilveszter":"assets/szilveszter.webp"},icons={"House":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>","Compass":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z\"/>","Heart":"<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/>","Bus":"<path d=\"M8 6v6\"/><path d=\"M15 6v6\"/><path d=\"M2 12h19.6\"/><path d=\"M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/><path d=\"M9 18h5\"/><circle cx=\"16\" cy=\"18\" r=\"2\"/>","BusFront":"<path d=\"M4 6 2 7\"/><path d=\"M10 6h4\"/><path d=\"m22 7-2-1\"/><rect width=\"16\" height=\"16\" x=\"4\" y=\"3\" rx=\"2\"/><path d=\"M4 11h16\"/><path d=\"M8 15h.01\"/><path d=\"M16 15h.01\"/><path d=\"M6 19v2\"/><path d=\"M18 21v-2\"/>","User":"<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/>","Bell":"<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/>","Search":"<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>","SlidersHorizontal":"<path d=\"M10 5H3\"/><path d=\"M12 19H3\"/><path d=\"M14 3v4\"/><path d=\"M16 17v4\"/><path d=\"M21 12h-9\"/><path d=\"M21 19h-5\"/><path d=\"M21 5h-7\"/><path d=\"M8 10v4\"/><path d=\"M8 12H3\"/>","ChevronRight":"<path d=\"m9 18 6-6-6-6\"/>","ChevronLeft":"<path d=\"m15 18-6-6 6-6\"/>","X":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>","MapPin":"<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>","ArrowRight":"<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>","ArrowLeft":"<path d=\"m12 19-7-7 7-7\"/><path d=\"M19 12H5\"/>","CalendarDays":"<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/><path d=\"M8 14h.01\"/><path d=\"M12 14h.01\"/><path d=\"M16 14h.01\"/><path d=\"M8 18h.01\"/><path d=\"M12 18h.01\"/><path d=\"M16 18h.01\"/>","CalendarRange":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M16 2v4\"/><path d=\"M3 10h18\"/><path d=\"M8 2v4\"/><path d=\"M17 14h-6\"/><path d=\"M13 18H7\"/><path d=\"M7 14h.01\"/><path d=\"M17 18h.01\"/>","Clock3":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6h4\"/>","Sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>","CalendarCheck":"<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/><path d=\"m9 16 2 2 4-4\"/>","Theater":"<path d=\"M2 10s3-3 3-8\"/><path d=\"M22 10s-3-3-3-8\"/><path d=\"M10 2c0 4.4-3.6 8-8 8\"/><path d=\"M14 2c0 4.4 3.6 8 8 8\"/><path d=\"M2 10s2 2 2 5\"/><path d=\"M22 10s-2 2-2 5\"/><path d=\"M8 15h8\"/><path d=\"M2 22v-1a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1\"/><path d=\"M14 22v-1a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1\"/>","Landmark":"<path d=\"M10 18v-7\"/><path d=\"M11.12 2.198a2 2 0 0 1 1.76.006l7.866 3.847c.476.233.31.949-.22.949H3.474c-.53 0-.695-.716-.22-.949z\"/><path d=\"M14 18v-7\"/><path d=\"M18 18v-7\"/><path d=\"M3 22h18\"/><path d=\"M6 18v-7\"/>","MountainSnow":"<path d=\"m8 3 4 8 5-5 5 15H2L8 3z\"/><path d=\"M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19\"/>","Umbrella":"<path d=\"M12 13v7a2 2 0 0 0 4 0\"/><path d=\"M12 2v2\"/><path d=\"M20.992 13a1 1 0 0 0 .97-1.274 10.284 10.284 0 0 0-19.923 0A1 1 0 0 0 3 13z\"/>","LayoutGrid":"<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>","Check":"<path d=\"M20 6 9 17l-5-5\"/>","CircleCheck":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>","Users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>","Minus":"<path d=\"M5 12h14\"/>","Plus":"<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>","Info":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/>","Phone":"<path d=\"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384\"/>","Mail":"<path d=\"m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7\"/><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/>","Share2":"<circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\"/><line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\"/>","Image":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/>","Images":"<path d=\"m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16\"/><path d=\"M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2\"/><circle cx=\"13\" cy=\"7\" r=\"1\" fill=\"currentColor\"/><rect x=\"8\" y=\"2\" width=\"14\" height=\"14\" rx=\"2\"/>","Map":"<path d=\"M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z\"/><path d=\"M15 5.764v15\"/><path d=\"M9 3.236v15\"/>","Route":"<circle cx=\"6\" cy=\"19\" r=\"3\"/><path d=\"M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15\"/><circle cx=\"18\" cy=\"5\" r=\"3\"/>","Wallet":"<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>","CreditCard":"<rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"2\"/><line x1=\"2\" x2=\"22\" y1=\"10\" y2=\"10\"/>","Banknote":"<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>","ListChecks":"<path d=\"M13 5h8\"/><path d=\"M13 12h8\"/><path d=\"M13 19h8\"/><path d=\"m3 17 2 2 4-4\"/><path d=\"m3 7 2 2 4-4\"/>","ClipboardCheck":"<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"m9 14 2 2 4-4\"/>","Luggage":"<path d=\"M6 20a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2\"/><path d=\"M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14\"/><path d=\"M10 20h4\"/><circle cx=\"16\" cy=\"20\" r=\"2\"/><circle cx=\"8\" cy=\"20\" r=\"2\"/>","NotebookPen":"<path d=\"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4\"/><path d=\"M2 6h4\"/><path d=\"M2 10h4\"/><path d=\"M2 14h4\"/><path d=\"M2 18h4\"/><path d=\"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\"/>","Trash2":"<path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>","BellRing":"<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/><path d=\"M22 8c0-2.3-.8-4.3-2-6\"/><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/><path d=\"M4 2C2.8 3.7 2 5.7 2 8\"/>","CircleHelp":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"/><path d=\"M12 17h.01\"/>","ExternalLink":"<path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>","Settings":"<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","RotateCcw":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>","Pencil":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>","Camera":"<path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/>","CheckCheck":"<path d=\"M18 6 7 17l-5-5\"/><path d=\"m22 10-7.5 7.5L13 16\"/>","ChevronDown":"<path d=\"m6 9 6 6 6-6\"/>","CircleUserRound":"<path d=\"M17.925 20.056a6 6 0 0 0-11.851.001\"/><circle cx=\"12\" cy=\"11\" r=\"4\"/><circle cx=\"12\" cy=\"12\" r=\"10\"/>","Ticket":"<path d=\"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\"/><path d=\"M13 5v2\"/><path d=\"M13 17v2\"/><path d=\"M13 11v2\"/>","Bookmark":"<path d=\"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\"/>","Menu":"<path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/>","CalendarPlus":"<path d=\"M16 19h6\"/><path d=\"M16 2v4\"/><path d=\"M19 16v6\"/><path d=\"M21 12.598V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.5\"/><path d=\"M3 10h18\"/><path d=\"M8 2v4\"/>","Copy":"<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>","Sparkles":"<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/><path d=\"M20 2v4\"/><path d=\"M22 4h-4\"/><circle cx=\"4\" cy=\"20\" r=\"2\"/>","Trees":"<path d=\"M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z\"/><path d=\"M7 16v6\"/><path d=\"M13 19v3\"/><path d=\"M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5\"/>","Star":"<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\"/>","CircleArrowRight":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m12 16 4-4-4-4\"/><path d=\"M8 12h8\"/>","Download":"<path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/>","Pause":"<rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/>","Play":"<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/>"},urls=[null,"https://gorbetravel.hu/utazasok/isztambul-ahol-europa-es-azsia-talalkozik/",null,"https://gorbetravel.hu/utazasok/klasszikus-szekelyfoldi-kirandulas-a-gyilkos-totol-a-fogarasi-havasokig/",null,"https://gorbetravel.hu/utazasok/budapesti-operettszinhaz-carmen/",null,null,"https://gorbetravel.hu/utazasok/drezda-es-szaszorszag-elbuvolo-videke/","https://gorbetravel.hu/utazasok/hoba-zart-csodavilag-snowlandia-2027/",null,"https://gorbetravel.hu/utazasok/gorogorszag-2027-a-meteorak-csodaitol-tolo-aranylo-tengerpartjaig/","https://gorbetravel.hu/utazasok/plitvicei-tavak-es-rastoke-vizesesek-nyomaban-horvatorszagban/",null,"https://gorbetravel.hu/utazasok/tavak-es-hegycsucsok-kozott-irany-a-meses-ausztria/",null,"https://gorbetravel.hu/utazasok/velence-nyugodtabb-arca-aprilisi-kaland-a-lagunak-vilagaban/",null,null,null,null,null,"https://gorbetravel.hu/utazasok/nonapi-varazslat-becsben-csaszari-pompa-es-felejthetetlen-elmenyek/",null,null,null,null,null,null,"https://gorbetravel.hu/utazasok/szlovenia-varazsa-termeszet-varak-es-tavak/",null,null,null,"https://gorbetravel.hu/utazasok/egynapos-teli-kirandulas-a-magas-tatraba-jegkatedralis-es-csorba-to/"];
 const months=['','január','február','március','április','május','június','július','augusztus','szeptember'];
 const base=['Ágasegyháza','Kecskemét'], west=[...base,'Solt','Székesfehérvár'], m7=[...west,'M7-es pihenő'],capital=[...base,'Budapest, Népliget','M5-ös pihenő','M1-es pihenő'];
@@ -447,6 +452,115 @@ document.addEventListener('input',e=>{if(e.target.id!=='query')return;let q=e.ta
 document.addEventListener('change',e=>{let el=e.target;if(el.id==='order'){f.order=+el.value;$('#results').innerHTML=results()}if(el.name==='boarding'){book.stop=el.value;$('#stopInfo').textContent=stopInfo(book)}if(el.name==='payment')book.method=el.value;if(el.dataset.check){db.checks[el.dataset.check]=el.checked;save()}if(el.id==='reminder'){db.reminders=el.checked;save();notifications()}});
 document.addEventListener('keydown',e=>{if(modal.classList.contains('lightbox')&&modal.open&&['ArrowRight','ArrowLeft'].includes(e.key))modal.querySelectorAll('.pair button')[e.key==='ArrowRight'?1:0].click();if(e.key==='Escape'&&!modal.open&&view==='detail')action('back');if(e.key==='Enter'&&e.target.id==='query')e.target.blur()});
 render();
+
+(()=>{
+ const intro=document.getElementById('intro');
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){intro.remove();return}
+ const c=intro.querySelector('canvas'),ctx=c.getContext('2d',{alpha:false,willReadFrequently:true}),mark=new Image();
+const minmax=n=>Math.min(1,Math.max(0,n)),out=n=>1-(1-n)**3,smooth=x=>x*x*(3-2*x);
+let W,H,ratio,ride,layers;
+function size(){
+ W=innerWidth;H=innerHeight;ratio=Math.min(3,devicePixelRatio||1);c.width=W*ratio;c.height=H*ratio;
+}
+function makeLayer(which){
+ const l=document.createElement('canvas');l.width=341;l.height=216;
+ const a=l.getContext('2d');a.drawImage(mark,0,0);
+ const im=a.getImageData(0,0,341,216),d=im.data;
+ for(let i=0;i<d.length;i+=4){
+  const x=i/4%341,y=Math.floor(i/1364);
+  const n=x<49&&y>=125&&y<=205?'trees':x>285&&y>=127&&y<=205?'mountains':d[i]>d[i+2]?'sun':'bus';
+  if(n!==which)d[i+3]=0
+ }
+ a.putImageData(im,0,0);return l
+}
+const disc=document.createElement('canvas');
+disc.width=disc.height=600;
+const brush=disc.getContext('2d',{alpha:true,willReadFrequently:true});brush.translate(300,300);brush.scale(4,4);
+brush.fillStyle='#b84d00';brush.beginPath();brush.arc(0,0,71,0,Math.PI*2);brush.fill();
+brush.strokeStyle='#fff';brush.lineWidth=3.8;brush.lineCap='round';brush.beginPath();brush.moveTo(-72,-44);brush.lineTo(-21,-44);brush.stroke();
+function frame(time){
+ let part=(start,dur)=>minmax((time-start)/dur);
+ const scale=Math.min(W/390,H/520,1.3);
+ ctx.setTransform(ratio,0,0,ratio,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+ ctx.translate(W/2,H*.49-30*scale);ctx.scale(scale,scale);
+ function line(x,y,r,w,color){
+  ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+r,y);ctx.stroke()
+ }
+ function circ(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+ const z=222/341,left=-111,top=-76;
+ const rise=part(0,535),halo=out(part(100,735));
+ {
+  ctx.save();ctx.translate(0,-5+(1-out(rise))*18);ctx.scale(.001+.999*out(rise),.001+.999*out(rise));
+  ctx.globalAlpha=1;
+  ctx.strokeStyle='rgba(232,117,36,'+((1-halo)*.45)+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,71+halo*35,0,Math.PI*2);ctx.stroke();
+  ctx.globalAlpha=1;
+  ctx.drawImage(disc,-75,-75,150,150);ctx.restore();
+  function layer(k,dx,dy,alpha){
+   ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(layers[k],left+dx,top+dy,z*341,z*216);ctx.restore()
+  }
+  
+  let trees=out(part(990,395)),mountains=out(part(280,510));
+  layer('mountains',4*(1-mountains),15*(1-mountains),mountains);
+  layer('trees',-5*(1-trees),15*(1-trees),trees);
+  let drive=part(250,1080),travel=1-(1-drive)**2.4;
+  let x=-(W/scale*.5+102)*(1-travel)+2*Math.sin(Math.PI*part(1260,160));
+  let y=-1.6*Math.sin(travel*5*Math.PI)*(1-drive);
+  ctx.save();ctx.translate(x,y);
+  ctx.globalAlpha=Math.sin(Math.PI*drive);
+  line(-120,-6,39,2.6,'#ed924c');line(-109,6,24,2.4,'#ed924c');line(-138,18,47,2,'#90a4ae');
+  ctx.globalAlpha=1;
+  ctx.translate(0,57);ctx.rotate(-.021*Math.sin(part(1040,380)*Math.PI));ctx.scale(1,1-.022*Math.sin(part(1110,300)*Math.PI));ctx.translate(0,-57);
+  ctx.save();ctx.translate(left,top);ctx.scale(z,z);ctx.fillStyle='#fff';ctx.fill(new Path2D('M45 134 L156 64 Q175 52 201 57 Q248 63 273 75 L288 130 L283 193 L277 221 L60 221 L45 193 Z'));ctx.restore();
+  layer('bus',0,0,1);ctx.restore()
+ }
+ const name=part(1050,465),sub=part(1370,460);
+ ctx.save();ctx.globalAlpha=smooth(name);
+ ctx.drawImage(mark,0,220,341,59,left,top+z*220+10+14*(1-out(name)),z*341,z*59);
+ ctx.globalAlpha=smooth(sub);ctx.fillStyle='#425964';ctx.font='550 15px Montserrat,Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillText('Buszos kirándulások Európa-szerte.',0,138+14*(1-out(sub)),364);ctx.restore();
+}
+
+ let finished=false,started=0,stagger,fade;
+ app.inert=true;
+ document.documentElement.classList.add('starting');
+ clearTimeout(carouselTimer);
+ function closeIntro(){
+   if(finished)return;
+   finished=true;
+   cancelAnimationFrame(ride);
+   clearTimeout(stagger);
+   clearTimeout(fade);
+   window.removeEventListener('resize',resizeIntro);
+   document.removeEventListener('keydown',key);
+   intro.classList.add('leaving');
+   setTimeout(()=>{
+     intro.remove();
+     document.documentElement.classList.remove('starting');
+     app.inert=false;
+     scheduleSlide();
+   },220);
+ }
+ function key(e){if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();closeIntro()}}
+ function resizeIntro(){if(!finished&&layers){size();frame(Math.min(2000,performance.now()-started))}}
+ intro.addEventListener('click',closeIntro);
+ document.addEventListener('keydown',key);
+ window.addEventListener('resize',resizeIntro);
+ stagger=setTimeout(closeIntro,4800);
+ mark.src=pics.logo;
+ Promise.all([mark.decode(),document.fonts.load('550 15px Montserrat','Buszos kirándulások Európa-szerte.')]).then(()=>{
+   if(finished)return;
+   size();
+   layers=Object.fromEntries(['bus','trees','mountains'].map(k=>[k,makeLayer(k)]));
+   started=performance.now();
+   function run(t){
+     if(finished)return;
+     frame(Math.max(0,t-started));
+     if(t-started<1860)ride=requestAnimationFrame(run);
+   }
+   ride=requestAnimationFrame(run);
+   fade=setTimeout(closeIntro,2650);
+ }).catch(closeIntro);
+})();
 
 </script><!--
 Képek és ajánlatok: Görbe Travel, https://gorbetravel.hu/ • 2026. december 17.
