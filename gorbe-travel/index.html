@@ -15,6 +15,11 @@ svg{flex-shrink:0;vertical-align:middle}img{display:block;width:100%;height:100%
 header{background:white;border-bottom:1px solid var(--line)}
 .bar,nav,.tools,.heading,.search,.search label,.section,.meta,.heroBottom,.arrows,.chips,.cost,.buy,.split,.pair,.identity,.popbar,.summary,footer,.check{display:flex;align-items:center}
 .bar{height:82px;gap:12px}.logo{gap:9px;font-weight:800;font-size:23px;letter-spacing:-1px;white-space:nowrap}.logo img{width:53px;height:53px;object-fit:contain}
+.testEntry{display:flex;align-items:center;width:100%;gap:9px;min-height:44px;background:var(--peach);color:var(--burnt);border:0;border-radius:14px;padding:9px 14px;margin:0 auto 15px;font-size:14px;text-align:left}
+.testEntry span{margin-left:auto;color:var(--ink);font-size:13px;font-weight:500}
+.testEntry svg{flex-shrink:0}.testEntry strong{font-weight:750}
+@media(max-width:440px){.testEntry{gap:6px;padding:8px 10px;font-size:13px}.testEntry span{font-size:11.5px}}
+@media(max-width:354px){.testEntry{gap:4px;padding:8px;font-size:12px}.testEntry span{font-size:10px}}
 .demo{border-radius:8px;padding:5px 8px;color:var(--burnt);background:var(--peach);font-size:11px;letter-spacing:.03em}
 nav{margin:0 auto;align-self:stretch;gap:clamp(16px,2.6vw,42px)}
 nav button{height:100%;position:relative;font-size:14px;color:#53626d}
@@ -449,19 +454,21 @@ async function checkDeparture(t,done,n=1){
  }finally{if(button?.isConnected){button.disabled=false;button.innerHTML=old}checkingDeparture=false}
 }
 const studio=window.gtsConfig;
-let studioData=null,studioLoading=false;
+let studioData=null,studioLoading=false,studioLoadError=false;
 function studioStaff(){
  return studio.staff?btn('studioList',icon('Users',17)+' Utaslisták','secondary switchRole'):'';
 }
 function studioLeader(b){
  const a=b.guide;
- if(!a)return notice('A csoportvezető beosztása még nem érkezett meg.');
+ const tools=btn('journey:'+b.uid,icon('MapPin',17)+' Útközben és értékelés','primary wide')+btn('offline:'+b.uid,icon('Download',16)+' Útiprogram mentése','secondary wide');
+ if(!a)return notice('A csoportvezető beosztása még nem érkezett meg.')+tools;
  const number=String(a.phone||'').replace(/[^+0-9]/g,'');
- return `<section class="guide"><div class="guide-head"><span class="avatar">${symbol(a.name)}</span><div><small>Csoportvezetőd · tesztfiók</small><h3>${esc(a.name)}</h3></div></div>${number?`<a class="call" href="tel:${number}">${icon('Phone',18)} ${esc(a.phone)}</a>`:'<small>Nincs megadott telefonszám.</small>'}${b.room?btn('room:'+b.room,icon('MessageCircle',17)+' Üzenet a vezetőnek','secondary wide'):''}</section>`;
+ return `<section class="guide"><div class="guide-head"><span class="avatar">${symbol(a.name)}</span><div><small>Csoportvezetőd · tesztfiók</small><h3>${esc(a.name)}</h3></div></div>${number?`<a class="call" href="tel:${number}">${icon('Phone',18)} ${esc(a.phone)}</a>`:'<small>Nincs megadott telefonszám.</small>'}${b.room?btn('room:'+b.room,icon('MessageCircle',17)+' Üzenet a vezetőnek','secondary wide'):''}</section>`+tools;
 }
 function studioAccount(){
  return `<div class="narrow">${heading('WordPress-tesztfiók')}<div class="identity"><span class="avatar">${symbol(db.name)}</span><div><h2>${esc(db.name)}</h2><small>${studio.manager?'Adminisztrátor':studio.staff?'Teszt-csoportvezető':'Tesztutas'} · Görbe Travel</small></div></div>
  ${notice('Tesztüzem. Csak kitalált adatokat használj. A mentés a WordPress-fiókod külön tesztmezőibe kerül.')}
+ ${studio.driver?menuRow('coach','BusFront','Ülésrend és útközbeni eszközök'):''}
  ${menuRow('studioEdit','User','Utas, számlázás és mintaútlevél')}
  ${menuRow('plans','Luggage','Szinkronizált próbafoglalások')}
  ${studio.staff?menuRow('studioList','Users','Utaslisták'):''}
@@ -475,7 +482,7 @@ async function studioRequest(op,params={}){
  const body=new URLSearchParams({action:'gts_sync',nonce:studio.nonce,payload:JSON.stringify({op,...params})});
  const r=await fetch(studio.ajax,{method:'POST',credentials:'same-origin',cache:'no-store',body});
  const result=await r.json().catch(()=>null);
- if(!r.ok||!result?.success)throw Error(typeof result?.data==='string'?result.data:'A fiók nem érhető el. Frissítsd az oldalt vagy lépj be újra.');
+ if(!r.ok||!result?.success)throw Object.assign(Error(typeof result?.data==='string'?result.data:'A fiók nem érhető el. Frissítsd az oldalt vagy lépj be újra.'),{forbidden:r.status===403||r.status===404});
  return result.data;
 }
 function installAccount(data){
@@ -492,12 +499,13 @@ async function refreshStudio(force=false){
  studioLoading=true;
  try{
   const fresh=await studioRequest('state'),different=JSON.stringify(fresh)!==JSON.stringify(studioData);
-  if(!modal.open||force){
+  studioLoadError=false;
+  if(!modal.open||force||!studioData){
    installAccount(fresh);
    if(different||force){const y=scrollY;render();scrollTo(0,y)}
   }
   if(force)toast('A tesztfiók frissült.');
- }catch(e){if(force||!studioData)toast(e.message)}
+  }catch(e){if(!studioData){studioLoadError=true;if(view==='plans')render()}if(force||!studioData)toast(e.message)}
  finally{studioLoading=false}
 }
 async function studioForm(){
@@ -543,7 +551,7 @@ async function studioList(quiet=false){
  try{
   const groups=await studioRequest('roster');
   const q=slot.querySelector('input')?.value||'';
-  const display=groups.map(g=>`<section class="post"><h3>${esc(g.title)}</h3><p>${esc(g.date)} · ${g.people.length} utas</p><small>${esc(g.guide?.name||'Még nincs beosztás')}</small>${g.people.length&&!studio.manager?btn('room:'+g.room,icon('Megaphone',17)+' Körértesítés','secondary wide'):''}
+  const display=groups.map(g=>`<section class="post"><h3>${esc(g.title)}</h3><p>${esc(g.date)} · ${g.people.length} utas</p><small>${esc(g.guide?.name||'Még nincs beosztás')}</small>${studio.driver?btn('coach:'+g.key,icon('Bus',17)+' Ülésrend és jelenlét','primary wide'):''}${g.people.length&&!studio.manager?btn('room:'+g.room,icon('Megaphone',17)+' Körértesítés','secondary wide'):''}
    ${g.people.map(a=>`<div class="passenger"><span class="initial">${symbol(a.name)}</span><span class="who"><b>${esc(a.name)}</b><small>${esc(a.stop)} · ${esc(a.phone)}</small></span>${studio.manager?'':ib('room:'+a.room,'MessageCircle','Üzenet a jelentkezőnek')}<a class="round" href="tel:${a.phone.replace(/[^\d+]/g,'')}" aria-label="Tárcsázás">${icon('Phone',18)}</a></div>`).join('')}</section>`).join('')||'<p>Nincs hozzád rendelt indulás.</p>';
   if(!slot.querySelector('input')){
    slot.innerHTML=`<small class="fine">Csak a WordPress-tesztfiókok próbajelentkezései.</small><input type="search" placeholder="Név vagy felszállási hely" aria-label="Utas keresése"><div class="gtsRows"></div>`;
@@ -570,7 +578,7 @@ function startStudio(){
  document.addEventListener('visibilitychange',refresh);
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
  setInterval(refresh,20000);
- go('profile');refreshStudio();
+ go(studio.staff||location.hash==='#profile'?'profile':'plans');refreshStudio();
 }
 
 const $=s=>document.querySelector(s),app=$('#app'),modal=$('#modal');
@@ -825,6 +833,13 @@ function scheduleSlide(){
 }
 document.addEventListener('visibilitychange',scheduleSlide);
 const topBtn=()=>ib('notifications','Bell','Értesítések','bell'+(!db.seen&&db.reminders?' dot':''));
+// Temporary test shortcuts. Remove at go-live (see ELESITES.md).
+const testEntryEnabled=true;
+const testEntryLabel='Tesztbelépés';
+function testEntry(){
+ if(studio||!testEntryEnabled)return '';
+ return btn('wpEnter',icon('CircleUserRound',21)+'<strong>'+testEntryLabel+'</strong><span>Utas vagy csoportvezető</span>'+icon('ChevronRight',18),'testEntry');
+}
 const demo=()=>btn('about',studio?'Teszt':'Demó','demo','A demóról');
 function header(){
 return `<header><div class="wrap bar">
@@ -849,8 +864,8 @@ function search(inHome){let count=inHome?0:Number(!!f.month)+Number(!!f.country)
 const heading=(h,extra='')=>`<div class="heading"><h1>${h}</h1>${extra}</div>`;
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function matches(t,c){return c==0|| (c==1?t.days===1:c==2?t.days>1:t.tags.includes(cats[c][1]))}
-function home(){if(!trips.length)return heading('Buszos utazások')+empty('CalendarDays','Nincs foglalható indulás','Nézz vissza később, vagy frissítsd a kínálatot.','sync','Frissítés');let rec=trips.filter(t=>matches(t,hc)&&(hc||!slides.slice(0,1).includes(t.id)));
-return heading(`Merre utaznál, <em>${esc(db.name)}?</em>`,search(true))+`<section class="hero">${hero()}</section>`+chips(hc)+
+function home(){if(!trips.length)return testEntry()+heading('Buszos utazások')+empty('CalendarDays','Nincs foglalható indulás','Nézz vissza később, vagy frissítsd a kínálatot.','sync','Frissítés');let rec=trips.filter(t=>matches(t,hc)&&(hc||!slides.slice(0,1).includes(t.id)));
+return testEntry()+heading(`Merre utaznál, <em>${esc(db.name)}?</em>`,search(true))+`<section class="hero">${hero()}</section>`+chips(hc)+
 `<div class="section"><h2>${hc?cats[hc][1]+(hc<3?' utak':''):'Neked ajánljuk'}</h2>${btn('all','Összes út '+icon('ArrowRight',17),'link')}</div>${grid(rec.slice(0,4))}
 ${destinations()}
 <div class="section"><h2>Hamarosan indul</h2>${btn('soon','Időrendben '+icon('ArrowRight',17),'link')}</div><div class="soon">${trips.slice().sort(earliest).slice(0,3).map(t=>mini(t,'detail:'+t.id)).join('')}</div>`}
@@ -959,7 +974,7 @@ async function finish(){
  pop('Próbafoglalás',`<div class="success">${icon('CircleCheck',54)}<h2>Köszönjük a jelentkezést!</h2><p>A részletekkel hamarosan e-mailben keresünk.</p></div>${summary(b)}${row('Felszállás',esc(b.stop))}${breakdown(b)}${notice('Ez egy próba. Valódi foglalás nem történt, e-mailt nem küldtünk.')}${btn('plans',icon('Bus')+' Utazásaim','primary wide')}`);
 }
 
-function plans(){return heading('Utazásaim',window.gtsConfig?studioStaff():guideShortcut())+`<div class="chips">${['Foglalásaim','Úti emlékek','Jelvények'].map((l,i)=>btn('tab:'+i,l,tab===i?'selected':'')).join('')}</div>`+(tab===0?
+function plans(){if(studio&&!studioData)return heading('Utazásaim')+notice(studioLoadError?'Nem sikerült betölteni az utazásaidat.':'Utazások betöltése…')+(studioLoadError?btn('studioRefresh','Újrapróbálás','secondary wide'):'');return heading('Utazásaim',window.gtsConfig?studioStaff():guideShortcut())+`<div class="chips">${['Foglalásaim','Úti emlékek','Jelvények'].map((l,i)=>btn('tab:'+i,l,tab===i?'selected':'')).join('')}</div>`+(tab===0?
 (db.plans.length?`<div class="planGrid">${db.plans.map(planCard).join('')}</div>${btn('explore',icon('Plus')+' Új út keresése','secondary')}`:empty('Bus','Hová induljunk?','Egy próbajelentkezés után itt találod a felszállás adatait, az útitervet és a csomaglistát.','explore','Utak felfedezése')):
 `<p>Válassz egy mintaalbumot, és írj hozzá saját úti emléket.</p><div class="memories">${[16,3,29].map(id=>{let t=trip(id);return btn('album:'+id,img(t.images[0])+`<span>${t.title}<small>${t.images.length} fotó</small></span>`,'memory')}).join('')}</div>`)}
 function memory(id){let t=trip(id);pop('Úti emlékek',`<h2>${t.title}</h2><div class="album">${t.images.map((n,i)=>btn('zoom:'+id+':'+i,img(n),'','Fotó megnyitása')).join('')}</div><label class="field">Útinapló<textarea maxlength="700" id="note" placeholder="Mi maradt meg az utazásból?">${esc(db.notes[id]||'')}</textarea></label>${btn('note:'+id,'Emlék mentése','primary wide')}`)}
@@ -984,7 +999,7 @@ function plan(uid){let b=db.plans.find(p=>p.uid==uid),t=savedTrip(b);pop('Utazá
 ${notice('Ez egy elmentett próba, utazásra nem jogosít.')}
 ${trips.some(v=>v.id===t.id&&v.dates.some(d=>d.iso===t.iso))?btn('detail:'+t.id+':'+(t.iso||''),'Útiprogram '+icon('ArrowRight'),'primary wide'):''}${btn('remove:'+uid,'Terv törlése','link wide')}`)}
 function profile(){if(window.gtsConfig)return studioAccount();return `<div class="narrow">${heading('Profil')}<div class="identity"><span class="avatar">${esc(db.name.charAt(0).toUpperCase())}</span><div><h2>${esc(db.name)}</h2><small>Mintaprofil · ${esc(db.stop)}</small></div>${ib('edit','Pencil','Profil szerkesztése')}</div>
-<div class="list">${[['wpEnter','CircleUserRound','WordPress-tesztfiók'],['guide','ContactRound','Csoportvezetői fiók'],['badges','Trophy','Jelvényeim'],['edit','User','Név és felszállási hely'],['notifications','Bell','Értesítések'],['tab:1','Images','Úti emlékek'],['help','CircleHelp','Segítség és kapcsolat'],['about','Info','A demóról'],['reset','RotateCcw','Demó alaphelyzetbe állítása']].map(([a,i,l])=>btn(a,icon(i)+l+icon('ChevronRight',18),'item')).join('')}</div></div>`}
+<div class="list">${[...(testEntryEnabled?[['wpEnter','CircleUserRound',testEntryLabel+' · utas és csoportvezető']]:[]),['badges','Trophy','Jelvényeim'],['edit','User','Név és felszállási hely'],['notifications','Bell','Értesítések'],['tab:1','Images','Úti emlékek'],['help','CircleHelp','Segítség és kapcsolat'],['about','Info','A demóról'],['reset','RotateCcw','Demó alaphelyzetbe állítása']].map(([a,i,l])=>btn(a,icon(i)+l+icon('ChevronRight',18),'item')).join('')}</div></div>`}
 function edit(){pop('Mintaprofil',`<form id="edit"><label class="field">Keresztnév<input name="name" required maxlength="18" value="${esc(db.name)}"></label>${select('stop',allStops,db.stop,'Kedvenc felszállási hely')}<p>Ahol lehet, ezt a megállót választjuk ki neked.</p><button class="primary wide">Mentés</button></form>`);
 $('#edit').onsubmit=e=>{e.preventDefault();let data=new FormData(e.target);db.name=data.get('name').trim()||'Anna';db.stop=data.get('stop');save();closePop();render()}}
 // A demo group is one departure. Only simulated travellers are in this browser.
@@ -1047,7 +1062,7 @@ function messageLinks(b){if(window.gtsConfig)return '';
  <small>${stage(b)==='active'?'Az út alatt közvetlenül írhatsz Szilveszternek.':'Üzenetküldés az utazás ideje alatt.'}</small></div>`;
 }
 function guideShortcut(){
- return btn('guide',icon('ContactRound',21)+' Csoportvezetői fiók '+icon('ChevronRight',17),'secondary switchRole');
+ return testEntryEnabled?btn('wpEnter',icon('CircleUserRound',19)+' '+testEntryLabel+' '+icon('ChevronRight',17),'secondary switchRole'):'';
 }
 function passengerRow(b,a){
  const k=groupId(b),last=db.chat.findLast(m=>inRoom(m,k,a.id)),tel=a.phone.replace(/[^\d+]/g,'');
@@ -1147,7 +1162,7 @@ function achievements(){
  return `<div class="narrow">${heading('Jelvényeim',ib('profile','ArrowLeft','Vissza a profilhoz'))}
  <section class="score">${icon('Trophy',40)}<div><h2>${badges.filter(a=>a[2]>=a[3]).length} / ${badges.length} jelvény</h2><small>${n} utazás · ${c} ország · ${d} nap</small></div></section>
  <div class="medals">${badges.map(([i,l,value,max,unit])=>`<article class="${value>=max?'earned':''}"><span>${icon(i,30)}</span><h3>${l}</h3><small>${Math.min(value,max)} / ${max} ${unit}</small><progress max="${max}" value="${value}"></progress><b>${value>=max?'Megszerzett jelvény':'Még gyűjthető'}</b></article>`).join('')}</div>
- <p>Minden lezárt indulás egyszer számít. A demóban a csoportvezetői fiókban az „Út állapota” alatt zárhatsz le egy utat.</p>${window.gtsConfig?studioStaff():guideShortcut()}</div>`;
+ <p>Minden lezárt indulás egyszer számít. A helyi bemutatóban az „Út állapota” alatt zárhatsz le egy utat.</p>${window.gtsConfig?studioStaff():guideShortcut()}</div>`;
 }
 
 let swReady=null;
@@ -1287,7 +1302,7 @@ const openFromPush=Number(new URLSearchParams(location.search).get('alert'));
 if(openFromPush)setTimeout(()=>openAlert(openFromPush),100);
 
 function help(){pop('Segítség és kapcsolat',`<h3>Görbe Travel utazási iroda</h3><p>Hétfőtől péntekig 8 és 16 óra között.</p><a class="item" href="tel:+36204305973">${icon('Phone')}+36 20 430 5973</a><a class="item" href="mailto:info@gorbetravel.hu">${icon('Mail')}info@gorbetravel.hu</a><details><summary>Hogyan jelentkezhetek?${icon('ChevronDown')}</summary><p>Az út adatlapján az „Eredeti ajánlat” gomb nyitja meg a Görbe Travel oldalát. Ott találod a jelentkezési feltételeket.</p></details><details><summary>Hol szállhatok fel?${icon('ChevronDown')}</summary><p>Az út adatlapján felsorolt megállók közül választhatsz. A pontos helyet és időpontot az iroda egyezteti az utasokkal.</p></details>${notice('A telefon- és e-mail-hivatkozás az iroda valódi elérhetőségét nyitja meg.') }`)}
-function about(){pop('Görbe Travel · Demó',`<h3>Mobilalkalmazás-javaslat</h3><p>Keress egy buszos utat, válassz felszállási helyet és létszámot, majd mentsd el az utazási terved.</p>${notice(warning)}<p>Az ajánlatok és a képek forrása a <a href="https://gorbetravel.hu/utjaink/" rel="noopener noreferrer" target="_blank">Görbe Travel honlapja</a>. Az online demó 15 percenként ellenőrzi az utakat, az indulási dátumokat és a díjakat. Ha a frissítés nem sikerül, az utolsó mentett kínálat marad látható. A megállókat, a pontos indulási időt és az aktuális férőhelyeket az eredeti ajánlatban ellenőrizd.</p><p>A mintafoglaláshoz és a mentett utakhoz példaként rendeltünk csoportvezetőt. A hívógomb a Görbe Travel honlapján szereplő valódi számot nyitja meg.</p><p>Az Utazásaim menüben válts csoportvezetői fiókra, küldj körértesítést, majd térj vissza utasnézetbe. A mintautat úton lévő csoportként mutatjuk be. Az üzenetek, a próbaadatok és a jelvények csak ebben a böngészőben maradnak. A Profil menüben minden módosítás törölhető.</p>${btn('close','Kipróbálom','primary wide')}`)}
+function about(){pop('Görbe Travel · Demó',`<h3>Mobilalkalmazás-javaslat</h3><p>Keress egy buszos utat, válassz felszállási helyet és létszámot, majd mentsd el az utazási terved.</p>${notice(warning)}<p>Az ajánlatok és a képek forrása a <a href="https://gorbetravel.hu/utjaink/" rel="noopener noreferrer" target="_blank">Görbe Travel honlapja</a>. Az online demó 15 percenként ellenőrzi az utakat, az indulási dátumokat és a díjakat. Ha a frissítés nem sikerül, az utolsó mentett kínálat marad látható. A megállókat, a pontos indulási időt és az aktuális férőhelyeket az eredeti ajánlatban ellenőrizd.</p><p>A mintafoglaláshoz és a mentett utakhoz példaként rendeltünk csoportvezetőt. A hívógomb a Görbe Travel honlapján szereplő valódi számot nyitja meg.</p>${studio?'<p>A tesztfiókban a WordPress tárolja a próbajelentkezéseket és az üzeneteket.</p>':(testEntryEnabled?'<p>A Tesztbelépés a közös utat nyitja meg. Utasként a foglalásaidat, csoportvezetőként az ülésrendet látod. A helyi bemutató külön mintacsoporttal működik ezen az eszközön.</p>'+btn('guide','Helyi csoportvezetői bemutató','secondary wide'):'')}${btn('close','Kipróbálom','primary wide')}`)}
 async function share(t){pop('Utazás megosztása',summary({id:t.id})+`<p>Az eredeti útleírás hivatkozása</p><input readonly id="url" aria-label="Hivatkozás" value="${t.url}">${btn('copy','Hivatkozás másolása','primary wide')}`)}
 function render(){queueMicrotask(updateBubble);role=view==='guide'?'guide':'guest';applyPending();scheduleSlide();app.innerHTML=header()+`<main class="wrap ${view}">${view==='home'?home():view==='explore'?explore():view==='plans'?plans():view==='saved'?heading('Kedvencek')+(trips.some(t=>db.favorites.includes(t.id))?grid(db.favorites.map(trip).filter(t=>trips.includes(t))):empty('Heart','Még nincs kedvenc utad','A szív ikonra koppintva ide mentheted a kiszemelt utakat.')):view==='guide'?guidePage():view==='badges'?achievements():view==='profile'?profile():details(detail)}</main><footer class="wrap">${btn('about','Görbe Travel · Alkalmazásdemó')}${btn('help','Kapcsolat '+icon('CircleHelp',16))}<div class="sync"><span id="syncText" role="status">${syncText()}</span>${location.protocol==='https:'?btn('sync',icon('RotateCcw',15),'','Kínálat frissítése',syncBusy||pendingFeed?'disabled':''):''}</div>
 <a class="credit" href="https://gidesign.hu/" target="_blank" rel="noopener noreferrer" aria-label="Fejlesztő – GIVARO, megnyitás új lapon">Fejlesztő <span class="givaro"><span aria-hidden="true"><i></i><i></i><i></i></span>GIVARO.</span></a></footer>`;
@@ -1296,7 +1311,7 @@ function swipe(el,cb){let x,y;el.ontouchstart=e=>{x=e.touches[0].clientX;y=e.tou
 function go(a,y=0){closeAlert();closePop();view=a;render();window.scrollTo(0,y)}
 function action(code){if(studio&&code==='guide'){studioList();return}let [a,p,v]=code.split(':'),id=+p,t=trip(id);
 switch(a){
-case 'wpEnter':location.assign('https://gorbetravel.hu/wp-admin/admin-post.php?action=gts_app');break;
+case 'wpEnter':if(testEntryEnabled&&!studio)location.assign('https://gorbetravel.hu/wp-admin/admin-post.php?action=gts_app');break;
 case 'sync':syncCatalog(true);break;
 case 'home':hc=0;go(a);break;
 case 'explore':f=blank();go(a);break;
@@ -1644,7 +1659,7 @@ else if(token)poll(true);
 startStudio();
 (()=>{
  const intro=document.getElementById('intro');
- if(matchMedia('(prefers-reduced-motion: reduce)').matches){intro.remove();return}
+ if(window.gtsConfig||matchMedia('(prefers-reduced-motion: reduce)').matches){intro.remove();return}
  const c=intro.querySelector('canvas'),ctx=c.getContext('2d',{alpha:false,willReadFrequently:true}),mark=new Image();
 const minmax=n=>Math.min(1,Math.max(0,n)),out=n=>1-(1-n)**3,smooth=x=>x*x*(3-2*x);
 let W,H,ratio,ride,layers;
