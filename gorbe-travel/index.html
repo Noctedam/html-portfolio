@@ -363,13 +363,18 @@ dialog #incoming{position:sticky;top:6px;left:auto;transform:none;width:96%;marg
 .tc-map{background:#edf2f5;border:1px solid #d4dfe3;padding:10px 12px;border-radius:36px 36px 24px 24px}
 .tc-wind{font-size:12px;padding:10px 16px;margin-bottom:12px;background:var(--ink);color:white;border-radius:26px 26px 9px 9px}
 .tc-wind span{display:flex;align-items:center;gap:6px}
-.tc-crew{display:flex;justify-content:space-between;margin-bottom:10px;font-size:12px;line-height:1.3}
-.tc-crew>div{width:44%;min-width:0;display:grid;align-content:center;justify-items:center;gap:3px;min-height:54px;padding:6px 3px;border:1px solid #afbec6;border-bottom-width:4px;border-radius:9px 9px 13px 13px;text-align:center;overflow-wrap:anywhere;font-weight:650}
-.tc-driver{background:#e2e8ec;color:#405565}
-.tc-crew .tc-guide{background:#ffead8;border-color:#e48c52;color:#89390d}
-.tc-guide span{font-size:11px;display:flex;align-items:center;gap:3px}
-.tc-guide strong{max-width:100%}
-@media(max-width:380px){.tc-crew{font-size:11px}.tc-guide span{font-size:10px}.tc-guide span svg{display:none}}
+.tc-crew{display:grid;grid-template-columns:1fr 1fr 7% 1fr 1fr;gap:6px;margin-bottom:10px;font-size:12px;line-height:1.3}
+.tc-crew>div{min-width:0;display:grid;align-content:center;justify-items:center;gap:3px;min-height:54px;padding:6px 3px;border:1px solid #afbec6;border-bottom-width:4px;border-radius:9px 9px 13px 13px;text-align:center;overflow-wrap:anywhere;font-weight:650}
+.tc-driver{grid-column:1/3;background:#e2e8ec;color:#405565}
+.tc-crew .tc-spare{background:#f9fafb;font-size:11px;color:#425568}
+.tc-spare small{font-size:10px;font-weight:500}
+.tc-spare:nth-child(2){grid-column:4}
+.tc-guide-info{display:flex;align-items:center;gap:6px;background:#ffead8;color:#88390d;font-size:12px;padding:7px 10px;border-radius:12px;margin:9px 0}
+.tc-guide-info>span{flex:1;overflow-wrap:anywhere}
+.tc-guide-info .tc-btn{font-size:12px;padding:5px 8px;min-height:36px;border-color:#e48c52;color:inherit}
+.tc-seat.tc-guide{opacity:1;font-weight:700;background:#ffead8;border-color:#e48c52;color:#89390d}
+@media(max-width:780px){.tc-crew{gap:4px;grid-template-columns:1fr 1fr 5% 1fr 1fr}}
+@media(max-width:380px){.tc-crew,.tc-crew .tc-spare{font-size:10px}.tc-guide-info{font-size:11px}}
 .tc-line{display:grid;grid-template-columns:1fr 1fr 7% 1fr 1fr;gap:6px;margin:6px 0;align-items:stretch}
 .tc-line.tc-back{grid-template-columns:repeat(5,1fr)}
 .tc-line>small{align-self:center;text-align:center;color:#617381;font-size:11px}
@@ -592,13 +597,35 @@ const sharedDemo=(()=>{
   });
  }
  function move(b,id,seat){
-  if(!b.people[id]||!Number.isInteger(seat)||seat<0||seat>49)throw Error('Hibás hely.');
+  if(!Number.isInteger(seat)||seat<0||seat>49)throw Error('Hibás hely.');
+  if(id==='guide'){
+   if(!seat)throw Error('A csoportvezetőnek ülőhely kell.');
+   const swap=Object.keys(b.slots).find(k=>b.slots[k]===seat);
+   if(swap)b.slots[swap]=b.guideSeat;
+   b.guideSeat=seat;return;
+  }
+  if(!b.people[id])throw Error('Ismeretlen utas.');
+  if(seat===b.guideSeat){
+   if(!b.slots[id])throw Error('Előbb helyezd át a csoportvezetőt.');
+   b.guideSeat=b.slots[id];
+  }
   const old=b.slots[id],other=Object.keys(b.slots).find(k=>b.slots[k]===seat&&k!==id);
   if(other){if(old)b.slots[other]=old;else delete b.slots[other]}
   if(seat)b.slots[id]=seat;else delete b.slots[id];
  }
  function seatChange(s,p){
   const b=s.seats;
+  if(!b.guideSeat){
+   // Move former front-row occupants into vacancies without changing passenger IDs or attendance.
+   const free=Array.from({length:49},(_,i)=>i+1).filter(n=>n!==3&&n!==4&&!Object.values(b.slots).includes(n));
+   for(const n of [4,3]){
+    const id=Object.keys(b.slots).find(k=>b.slots[k]===n);
+    if(!id)continue;
+    if(free.length)b.slots[id]=free.pop();
+    else if(n===4)delete b.slots[id];
+   }
+   b.guideSeat=4;b.version++;
+  }
   if(p.cmd==='load')return b;
   if(p.version!==b.version)throw Error('A beosztás megváltozott. Frissítsd az ülésrendet.');
   let id=p.id;
@@ -611,7 +638,7 @@ const sharedDemo=(()=>{
    case 'move':move(b,id,p.seat);break;
    case 'delete':if(b.people[id]?.manual){delete b.people[id];delete b.slots[id];delete b.here[id]}break;
    case 'auto':{
-    const free=Array.from({length:49},(_,i)=>i+1).filter(n=>!Object.values(b.slots).includes(n));
+    const free=Array.from({length:49},(_,i)=>i+1).filter(n=>n!==b.guideSeat&&!(n+b.guideSeat===7&&[3,4].includes(b.guideSeat))&&!Object.values(b.slots).includes(n));
     for(const k of Object.keys(b.people))if(!b.slots[k]&&free.length)b.slots[k]=free.shift();
     break;
    }
@@ -2182,7 +2209,8 @@ function frame(time){
  const dateText=d=>new Date(d+'T12:00:00').toLocaleDateString('hu-HU',{year:'numeric',month:'long',day:'numeric'});
  let beforeAll=null,marking=false,paths=[],path,state,mode='plan',selected='',filter='',term='',dirty=false,drag=null,cycle=0;
  const box=()=>modal.open&&$('#coachZone');
- const slots=()=>Object.fromEntries(Object.entries(state.slots).map(([id,n])=>[n,id]));
+ const slots=()=>({...Object.fromEntries(Object.entries(state.slots).map(([id,n])=>[n,id])),[state.guideSeat]:'guide'});
+ const rider=id=>id==='guide'?{name:path.guideName||'Csoportvezető'}:state.people[id];
  const ids=()=>Object.keys(state.people);
  const number=(n)=>String(n).padStart(2,'0');
  const report=text=>{const el=$('#coachStatus');if(el)el.textContent=text};
@@ -2205,7 +2233,8 @@ function frame(time){
   }catch(e){if(box())box().textContent=e.message}
  }
  function seat(n,occupants){
-  const id=occupants[n],p=state.people[id],active=id&&id===selected,here=id&&state.here[id];
+  const id=occupants[n],p=rider(id),active=id&&id===selected,here=id&&state.here[id];
+  if(id==='guide')return `<button type="button" class="tc-seat tc-guide ${active?'focusSeat':''}" data-seat="${n}" ${mode==='plan'?'data-rider="guide"':'disabled'} aria-label="${n}. ülés, csoportvezető, ${esc(p.name)}"><span><b>${number(n)}</b>${icon('User',14)}</span><em>${esc(p.name)}</em></button>`;
   const chip=`<b>${number(n)}</b>${here?icon('Check',14):''}`;
   return `<button type="button" aria-label="${n}. ülés, ${p?esc(p.name)+(here?', jelen':', nincs bejelölve'):'szabad'}" data-seat="${n}" class="tc-seat ${p?'filled':''} ${here?'present':''} ${active?'focusSeat':''}" ${id&&mode==='plan'?'data-rider="'+id+'"':''}><span>${chip}</span><em>${p?esc(p.name):'Szabad'}</em></button>`;
  }
@@ -2231,16 +2260,17 @@ function frame(time){
   const scroll=modal.scrollTop,peopleScroll=$('#tc-list')?.scrollTop||0;
   const count=ids().length,here=Object.keys(state.here).length,placed=Object.keys(state.slots).length;
   const seated=slots();
-  const who=state.people[selected];
+  const who=rider(selected);
   zone.innerHTML=`${studio.localDemo?testEntry():''}<div class="tc-head"><div class="tc-title"><strong>${esc(path.title)}</strong><small>${dateText(path.day)} · ${state.round}. létszámellenőrzés</small></div>${coach('print',icon('Download',16)+' Nyomtatás')}</div>
   ${paths.length>1?`<select aria-label="Indulás" id="tc-trip">${paths.map(g=>`<option value="${esc(g.key)}" ${path.key===g.key?'selected':''}>${dateText(g.day)} · ${esc(g.title)}${g.end&&g.end<budapestDay()?' · Korábbi út':''}</option>`).join('')}</select>`:''}
   <div class="tc-tools">${coach('plan',icon('Bus',17)+' Ülésrend',mode==='plan'?'on':'')}${coach('check',icon('ListChecks',17)+' Jelenlét',mode==='check'?'on':'')}${coach('route',icon('MapPin',17)+' Útközben')}${btn('room:'+path.room,icon('Megaphone',17)+' Körértesítés','tc-btn')}</div>
-  <div class="tc-tally">${coach('all',`<strong>${placed} / 49</strong>Ülőhely`)}${coach('free',`<strong>${count-placed}</strong>Hely nélkül`)}${coach('all',`<strong>${here} / ${count}</strong>Jelen`)}${coach('missing',`<strong>${count-here}</strong>Hiányzik`)}</div>
+  <div class="tc-tally">${coach('all',`<strong>${placed+1} / 49</strong>Foglalt hely`)}${coach('free',`<strong>${count-placed}</strong>Hely nélkül`)}${coach('all',`<strong>${here} / ${count}</strong>Jelen`)}${coach('missing',`<strong>${count-here}</strong>Hiányzik`)}</div>
   <div id="coachStatus" role="status">${esc(msg)}</div>
   <div class="tc-commands ${mode==='check'?'tc-check-actions':''}">${mode==='plan'?coach('new','+ Utas felvétele','on')+coach('auto','Szabad helyek kiosztása'):attendanceActions(count,here)+coach('reset','Jelenléti nullázása','',!here)+coach('new','+ Utas felvétele')}${coach('load',icon('RotateCcw',15)+' Frissítés')}</div>
   <div class="tc-help">${who?`<b>${esc(who.name)}</b> · Koppints egy ülésre. Foglalt helynél az utasok helyet cserélnek. ${coach('cancel','Mégse')}`:mode==='check'?'A „Mindet kijelöl” a teljes névsorra vonatkozik. Egy utas jelölését az ülésére vagy a neve melletti pipára koppintva módosíthatod.':'Az ülésszámnál fogva húzd át az utast, vagy koppints egymás után két ülésre. A névsorban át is írhatod a helyet.'}</div>
+  <div class="tc-guide-info">${icon('User',16)}<span>Csoportvezető · <b>${esc(rider('guide').name)}</b></span>${mode==='plan'?coach('guidePlace',number(state.guideSeat)+'. ülés '+icon('Pencil',14)):'<b>'+number(state.guideSeat)+'. ülés</b>'}</div>
   <div class="tc-main"><div class="tc-map"><div class="tc-wind"><span>${icon('BusFront',18)} Menetirány ↑</span><span>Első ajtó →</span></div>
-  <div class="tc-crew"><div class="tc-driver">Gépjárművezető</div><div class="tc-guide"><span>${icon('User',14)} Csoportvezető</span><strong>${esc(path.guideName||'')}</strong></div></div>
+  <div class="tc-crew"><div class="tc-driver">Gépjárművezető</div><div class="tc-spare">Pótszék 1<small>Pótsofőr</small></div><div class="tc-spare">Pótszék 2</div></div>
   ${layout(n=>seat(n,seated))}</div>
   <div class="tc-list-wrap"><div class="tc-head"><h3>${filter==='missing'?'Hiányzók':filter==='free'?'Hely nélkül':'Névsor'}</h3>${filter?coach('all','Mindenki'):''}</div>
   <input id="tc-find" aria-label="Utas keresése" placeholder="Név, ülés, felszállás…" value="${esc(term)}">
@@ -2264,32 +2294,33 @@ function frame(time){
   finally{if(seq===cycle)dirty=false}
  }
  function edit(id='',seatNo=0){
-  const p=state.people[id]||{manual:true,name:'',phone:'',stop:''},taken=slots();
-  const at=state.slots[id]||seatNo;
-  const choices=Array.from({length:50},(_,n)=>`<option value="${n}" ${n===at?'selected':''}>${n?number(n)+' · '+(taken[n]?esc(state.people[taken[n]].name):'Szabad'):'Hely nélkül'}</option>`);
-  box().innerHTML=`<form id="tc-form"><h3>${id?'Utas és ülőhely':'Utas felvétele'}</h3>
+  const p=rider(id)||{manual:true,name:'',phone:'',stop:''},taken=slots();
+  const at=id==='guide'?state.guideSeat:state.slots[id]||seatNo;
+  const choices=Array.from({length:50},(_,n)=>`<option value="${n}" ${n===at?'selected':''} ${(id==='guide'&&!n||taken[n]==='guide'&&!at||taken[n]==='guide'&&!id)?'disabled':''}>${n?number(n)+' · '+(taken[n]?esc(rider(taken[n]).name):'Szabad'):'Hely nélkül'}</option>`);
+  box().innerHTML=`<form id="tc-form"><h3>${id==='guide'?'Csoportvezető helye':id?'Utas és ülőhely':'Utas felvétele'}</h3>
+  ${id==='guide'?'<p>'+esc(p.name)+'</p>':`
   <p class="fine">${p.manual?'Külön alkalmazás vagy fiók nélkül is felvehető. Csak mintaadatokat használj.':'Az adatokat a jelentkezésből vettük át.'}</p>
-  ${['name','phone','stop'].map((k,i)=>`<label class="field">${['Utas neve','Telefonszám','Felszállás'][i]}<input name="${k}" type="${i===1?'tel':'text'}" maxlength="${i===1?22:70}" ${!i?'required':''} ${!p.manual?'readonly':''} value="${esc(p[k])}"></label>`).join('')}
+  ${['name','phone','stop'].map((k,i)=>`<label class="field">${['Utas neve','Telefonszám','Felszállás'][i]}<input name="${k}" type="${i===1?'tel':'text'}" maxlength="${i===1?22:70}" ${!i?'required':''} ${!p.manual?'readonly':''} value="${esc(p[k])}"></label>`).join('')}`}
   <label class="field">Ülés<select name="seat">${choices.join('')}</select></label><p class="fine" id="tc-warning"></p>
   <div class="tc-tools"><button class="tc-btn on" type="submit">Mentés</button>${coach('cancel','Mégse')}${id&&p.manual?coach('delete:'+id,'Utas törlése'):''}${call(p)}</div><p id="tc-error" role="alert"></p><div id="coachStatus" role="status"></div></form>`;
   modal.scrollTop=0;
   const f=$('#tc-form');
   f.elements.seat.onchange=()=>{
    const other=taken[f.elements.seat.value];
-   $('#tc-warning').textContent=other&&other!==id?state.people[other].name+(state.slots[id]?' átkerül a korábbi ülésre.':' hely nélkül marad a névsorban.'):'';
+   $('#tc-warning').textContent=other&&other!==id?rider(other).name+(id==='guide'||state.slots[id]?' átkerül a korábbi ülésre.':' hely nélkül marad a névsorban.'):'';
   };
   f.onsubmit=e=>{e.preventDefault();const values=Object.fromEntries(new FormData(f));mutate(p.manual?'person':'move',{...values,id,seat:Number(values.seat)})};
  }
  function print(){
   const map=slots();
-  const seat=n=>`<div><b>${number(n)}</b><span>${map[n]?esc(state.people[map[n]].name):''}</span><i></i></div>`;
+  const seat=n=>map[n]==='guide'?`<div class="leader"><b>${number(n)} · Csoportvezető</b>${esc(rider('guide').name)}</div>`:`<div><b>${number(n)}</b><span>${map[n]?esc(state.people[map[n]].name):''}</span>${map[n]?'<i></i>':''}</div>`;
   const unplaced=ids().filter(id=>!state.slots[id]).map(id=>esc(state.people[id].name));
   const frame=document.createElement('iframe');frame.title='Ülésrend nyomtatása';frame.style.cssText='position:fixed;left:-200vw;top:0;width:800px;height:1100px;border:none';
   frame.onload=()=>{const win=frame.contentWindow;win.onafterprint=()=>frame.remove();win.focus();win.print()};
-  frame.srcdoc=`<!doctype html><html lang="hu"><meta charset="utf-8"><title>Ülésrend · ${path.day}</title><style>@page{size:A4 portrait;margin:13mm}*{box-sizing:border-box}body{font:10pt Arial;color:black;margin:0}h1{font-size:16pt;margin:6pt 0}header,section,footer{display:flex;justify-content:space-between}header{font-weight:bold;letter-spacing:1pt}section{margin:4mm 0 2mm;align-items:center;font-size:9pt}section span{width:42%;padding:1.5mm;border:1px solid black;overflow-wrap:anywhere}section span:last-child{text-align:right;border:1.5pt solid black}.tc-line{display:grid;grid-template-columns:1fr 1fr 12mm 1fr 1fr;gap:1.4mm;margin-bottom:1.6mm;break-inside:avoid}.tc-back{grid-template-columns:repeat(5,1fr)}.tc-line>div{border:1px solid black;min-height:14mm;padding:1.4mm;position:relative;font-size:9pt;overflow-wrap:anywhere}.tc-line small{align-self:center;text-align:center}.tc-line b{display:block;font-size:9pt;margin-bottom:1mm}i{position:absolute;width:3mm;height:3mm;border:1px solid black;top:1.5mm;right:1.5mm}.tc-door{text-align:right;margin:2mm 0}footer{margin-top:5mm;border-top:1px solid;padding-top:3mm}</style>
+  frame.srcdoc=`<!doctype html><html lang="hu"><meta charset="utf-8"><title>Ülésrend · ${path.day}</title><style>@page{size:A4 portrait;margin:13mm}*{box-sizing:border-box}body{font:10pt Arial;color:black;margin:0}h1{font-size:16pt;margin:6pt 0}header,section,footer{display:flex;justify-content:space-between}header{font-weight:bold;letter-spacing:1pt}section{margin:4mm 0 2mm;align-items:center;font-size:9pt}section span{width:42%;padding:1.5mm;border:1px solid black;overflow-wrap:anywhere}section span:nth-last-child(-n+2){width:21%;text-align:center}section span:first-child{width:42%}.tc-line>div.leader{border:2pt solid black;font-weight:bold}.tc-line{display:grid;grid-template-columns:1fr 1fr 12mm 1fr 1fr;gap:1.4mm;margin-bottom:1.6mm;break-inside:avoid}.tc-back{grid-template-columns:repeat(5,1fr)}.tc-line>div{border:1px solid black;min-height:14mm;padding:1.4mm;position:relative;font-size:9pt;overflow-wrap:anywhere}.tc-line small{align-self:center;text-align:center}.tc-line b{display:block;font-size:9pt;margin-bottom:1mm}i{position:absolute;width:3mm;height:3mm;border:1px solid black;top:1.5mm;right:1.5mm}.tc-door{text-align:right;margin:2mm 0}footer{margin-top:5mm;border-top:1px solid;padding-top:3mm}</style>
   <header><span>GÖRBE TRAVEL</span><span>ÜLÉSREND · BELSŐ HASZNÁLATRA</span></header>
-  <h1>${esc(path.title)}</h1>${dateText(path.day)} · ${ids().length} utas · ${Object.keys(state.slots).length} kiosztott hely
-  <section><span>Gépjárművezető</span><b>Előre ↑</b><span>Csoportvezető<br><b>${esc(path.guideName||'')}</b></span></section>${layout(seat)}
+  <h1>${esc(path.title)}</h1>${dateText(path.day)} · ${ids().length} utas · ${Object.keys(state.slots).length+1} foglalt hely a csoportvezetővel
+  <section><span>Gépjárművezető</span><b>Előre ↑</b><span>Pótszék 1 · Pótsofőr</span><span>Pótszék 2</span></section>${layout(seat)}
   ${unplaced.length?'<p><b>Hely nélkül</b> · '+unplaced.join(' · ')+'</p>':''}
   <footer><span>Megálló ___________________</span><span>Jelen _____ / ${ids().length}</span><span>Időpont ________</span></footer></html>`;
   document.body.append(frame);
@@ -2350,6 +2381,7 @@ function frame(time){
    if(selected){if(person===selected)edit(person);else mutate('move',{id:selected,seat});return}
    if(person)highlight(person);else edit('',seat);return;
   }
+  if(cmd==='guidePlace')edit('guide');
   if(cmd==='route')route(path,true);
   if(cmd==='plan'||cmd==='check'){mode=cmd;filter=term=selected='';draw()}
   if(cmd==='new'||cmd==='edit')edit(id);
@@ -2379,7 +2411,7 @@ function frame(time){
   if(!drag||drag.pointer!==e.pointerId)return;
   if(!drag.ghost&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<9)return;
   if(!drag.ghost){
-   drag.ghost=document.createElement('div');drag.ghost.className='tc-ghost';drag.ghost.textContent=state.people[drag.id].name;modal.append(drag.ghost);
+   drag.ghost=document.createElement('div');drag.ghost.className='tc-ghost';drag.ghost.textContent=rider(drag.id).name;modal.append(drag.ghost);
   }
   drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
   const b=modal.getBoundingClientRect();if(e.clientY>b.bottom-45)modal.scrollTop+=12;else if(e.clientY<b.top+80)modal.scrollTop-=12;
