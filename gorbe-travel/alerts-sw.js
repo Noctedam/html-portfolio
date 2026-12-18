@@ -1,10 +1,15 @@
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 self.addEventListener('push',event=>{
- event.waitUntil(self.registration.showNotification('Görbe Travel',{
-   body:'Új üzenet érkezett a kéttelefonos próbában.',data:{trial:true},
-   icon:'./assets/logo.png',tag:'gt-private',renotify:true
- }));
+ event.waitUntil(Promise.all([
+   self.registration.showNotification('Görbe Travel',{
+     body:'Új üzenet vagy körértesítés érkezett.',data:{trial:true},
+     icon:'./assets/logo.png',tag:'gt-trial',renotify:true,silent:false
+   }),
+   self.clients.matchAll({type:'window',includeUncontrolled:true}).then(tabs=>{
+     for(const tab of tabs)if(tab.url.startsWith(self.registration.scope))tab.postMessage({gtRefresh:true});
+   })
+ ]));
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
