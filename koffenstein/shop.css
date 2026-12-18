@@ -1,0 +1,65 @@
+.aisles{margin:28px 0 0;background:var(--gray);border-radius:8px;padding:0 24px}
+.aisles summary{display:flex;align-items:center;gap:14px;cursor:pointer;list-style:none;padding-block:17px;font-size:1.16rem;font-weight:900}
+.aisles summary::-webkit-details-marker{display:none}
+.aisles summary span{color:var(--teal);font-size:1rem;margin-left:auto}
+.aisles summary:after{content:'+';font-size:1.38rem;line-height:1}
+.aisles[open] summary:after{content:'−'}
+.aisles .grid{padding:21px 0 24px;border-top:1px solid #cad9db;gap:16px 30px}
+.aisles h3{margin-bottom:10px;font-size:1.15rem}
+.aisles section a{display:flex;gap:10px;justify-content:space-between;padding-block:5px;color:#294952}
+.aisles section b{color:#536e76;font-size:.92rem}
+.aisles .picked,.aisles a:hover{color:var(--teal);text-decoration:underline;text-underline-offset:4px}
+.aisles>.link{padding-bottom:20px}
+.prod h3{font-size:1.42rem}
+.prod>a p{margin-top:7px;line-height:1.38}
+.prod .bar{margin:0}
+.moreCatalog{margin:34px auto}
+.productIntro{align-items:start}
+.productIntro h1{font-size:clamp(1.7rem,2.7vw,2.52rem)}
+.productIntro .introNote{font-size:1.1rem;line-height:1.57;margin-top:0}
+.photoZoom{position:relative;width:100%;border:1px solid var(--line);border-radius:8px;cursor:zoom-in;background:white}
+.photoZoom span{display:flex;align-items:center;gap:5px;position:absolute;bottom:10px;right:10px;padding:6px 12px;border-radius:20px;background:#f1f5f6ea;font-size:.92rem}
+.thumbs,.extraPics{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px}
+.thumbs{margin-top:14px}
+.extraPics{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
+.thumbs button,.extraPics button{border:1px solid var(--line);border-radius:7px;background:white;padding:5px}
+.extraPics button{cursor:zoom-in}
+.thumbs [aria-pressed=true],.thumbs button:hover,.extraPics button:hover{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal)}
+.thumbs img,.extraPics img{aspect-ratio:1;object-fit:contain}
+dialog:has(.zoomed){width:min(94vw,960px);max-width:96vw}
+.zoomed img{height:min(68vh,880px);object-fit:contain}
+.zoomed .bar{margin-top:12px}
+.sheet .facts>div{grid-template-columns:minmax(0,1fr) minmax(0,1.14fr)}
+.shopRelated{margin-bottom:62px}
+.shopRelated>.products{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:20px;padding:4px 3px 20px}
+.shopRelated .prod{flex:0 0 calc((100% - 40px)/3);scroll-snap-align:start}
+@media(min-width:961px){.sheet>.stack{position:sticky;top:24px}}
+@media(max-width:1000px){.aisles .grid{grid-template-columns:1fr 1fr}.shopRelated .prod{flex-basis:44%}}
+@media(max-width:680px){
+ .aisles summary{font-size:1rem;gap:7px}.aisles summary span{font-size:.9rem;text-align:right}
+ .aisles{padding-inline:15px}.aisles .grid{grid-template-columns:1fr}
+ .aisles section a{padding:9px 0;border-bottom:1px solid #dae4e7}
+ .aisles summary span{display:none}.aisles summary:after{margin-left:auto}
+ .aisles summary span{display:inline}
+ .thumbs{display:flex;overflow:auto;padding:3px 2px 10px}
+ .thumbs button{flex:0 0 70px}
+ .extraPics{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .shopRelated .prod{flex-basis:88%}
+ .zoomed img{height:min(55vh,490px)}
+ .productIntro .grid.two{grid-template-columns:1fr 1fr}
+ .productIntro .grid.two select{padding-inline:7px 25px;background-position:right 7px center}
+ .sheet .facts{font-size:.96rem}
+}
+.quickCats{margin-top:24px;gap:15px}
+.quickCats a{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid var(--line);border-radius:8px;font-size:1.12rem}
+.quickCats a:hover{color:var(--teal);border-color:var(--teal)}
+.quickCats img{height:82px;width:36%;object-fit:contain}
+.quickCats+.aisles{margin-top:16px}
+.practical p{line-height:1.65;font-size:1.06rem}
+@media(max-width:980px){.quickCats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){
+ .quickCats{gap:9px}
+ .quickCats a{display:grid;gap:6px;justify-items:center;text-align:center;padding:9px;font-size:1rem}
+ .quickCats img{height:65px;width:100%}
+ .aisles summary span{max-width:45%}
+}
